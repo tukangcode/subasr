@@ -1,5 +1,7 @@
 """Build a pinned TinyASR C ABI and cache only the selected language packs."""
 import gzip
+import hashlib
+import urllib.request
 import os
 from pathlib import Path
 import shutil
@@ -44,9 +46,9 @@ def fetch_source():
         git("init", "-q")
         git("remote", "add", "origin", "https://github.com/dkaraush/tinyasr.git")
         git("config", "remote.origin.promisor", "true")
-        git("config", "remote.origin.partialclonefilter", "blob:none")
+        git("config", "remote.origin.partialclonefilter", "blob:limit=1048576")
     if not (SOURCE / "ready").exists():
-        git("fetch", "--depth=1", "--filter=blob:none", "origin", REV)
+        git("fetch", "--depth=1", "--filter=blob:limit=1048576", "origin", REV)
         git("checkout", REV, "--", "src", "Cargo.toml", "LICENSE")
         (SOURCE / "ready").touch()
 
@@ -69,10 +71,22 @@ def unpack(target):
     rel = "models/" + target.name + ".gz"
     if rel not in entries:
         raise RuntimeError(f"TinyASR pack missing at {REV}: {rel}")
-    git("checkout", REV, "--", rel)
     with tempfile.TemporaryDirectory(dir=HOME) as tmp:
         out = Path(tmp) / target.name
-        with gzip.open(SOURCE / rel, "rb") as src, out.open("wb") as dst:
+        # Fetch the selected pack directly. Some Windows Git clients cannot
+        # lazily fetch missing objects from a partial checkout.
+        expected = git("rev-parse", f"{REV}:{rel}").strip()
+        archive = Path(tmp) / "model.gz"
+        url = f"https://raw.githubusercontent.com/dkaraush/tinyasr/{REV}/{rel}"
+        with urllib.request.urlopen(url, timeout=120) as response, archive.open("wb") as dst:
+            shutil.copyfileobj(response, dst)
+        digest = hashlib.sha1(f"blob {archive.stat().st_size}\0".encode())
+        with archive.open("rb") as src:
+            for chunk in iter(lambda: src.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise RuntimeError(f"Unduhan rusak: {rel}")
+        with gzip.open(archive, "rb") as src, out.open("wb") as dst:
             shutil.copyfileobj(src, dst)
         out.replace(target)
 

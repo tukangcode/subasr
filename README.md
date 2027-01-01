@@ -16,10 +16,27 @@ artefak Windows atau Linux dari Actions yang sudah memuat model Indonesia–Mela
 langsung jalankan `python -m subasr doctor id` lalu `python -m subasr tui`.
 Di Linux gunakan `python3` bila perintah `python` tidak tersedia.
 Artefak Linux ditujukan untuk Ubuntu seversi runner atau yang kompatibel.
-Untuk Termux, build di perangkat dari source.
+Untuk Android ARM64, unduh artefak **SubASR-Termux-arm64-id-ms** dari
+[Actions](https://github.com/tukangcode/subasr/actions/workflows/check.yml)
+setelah build sukses. Paket ini sudah berisi library Android dan model, sehingga
+untuk bahasa Indonesia dan Melayu cukup pasang Python dan FFmpeg.
+
+```bash
+termux-setup-storage
+pkg install python ffmpeg unzip
+mkdir -p ~/subasr-portable
+cd ~/subasr-portable
+unzip ~/storage/downloads/SubASR-Termux-arm64-id-ms.zip
+python -m subasr doctor id
+python -m subasr tui
+```
+
+Gunakan direktori baru setiap kali mencoba versi lain. Paket ARM64 dibuat dengan
+Android NDK dan diperiksa arsitektur serta simbolnya di CI. Uji pada perangkat
+masih diperlukan.
 
 Setup dari source memerlukan Git, Rust stable terbaru (Cargo, edisi 2024),
-dan linker C. Setup mengambil kode TinyASR serta model terpilih melalui Git.
+dan linker C. Setup mengambil kode TinyASR serta model terpilih dari GitHub.
 Tidak perlu pip, PyTorch, CUDA, atau API key. Siapkan koneksi untuk setup pertama
 dan penambahan bahasa. Git perlu mendukung partial clone agar hemat kuota.
 

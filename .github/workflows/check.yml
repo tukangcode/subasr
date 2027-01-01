@@ -32,14 +32,33 @@ jobs:
           test -s demo.srt
           cat demo.srt
       - name: Prepare portable directory
-        shell: bash
-        run: |
-          mkdir -p dist
-          cp -r subasr README.md *.bat setup_linux.sh dist/
-          rm -rf dist/subasr/__pycache__ dist/subasr/export/__pycache__
-          python -c "from subasr.runtime import HOME,LIB,VAD,model,SOURCE; import shutil; d='dist/_runtime/'+HOME.name; import os; os.makedirs(d); [shutil.copy(p,d) for p in (LIB,VAD,model('id'),SOURCE/'LICENSE')]"
-          cp THIRD_PARTY.md dist/
+        run: python scripts/bundle.py
+      - name: Check extracted runtime without source
+        working-directory: dist
+        run: python -m subasr doctor ms
       - uses: actions/upload-artifact@v4
         with:
           name: SubASR-${{ runner.os }}-id-ms
           path: dist/
+      - name: Cross-compile for Android ARM64 with the runner NDK
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add aarch64-linux-android
+          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android24-clang"
+          src="$(python -c 'from subasr.runtime import SOURCE; print(SOURCE)')"
+          (
+            cd "$src"
+            cargo build --release --lib --offline --features c-api --target aarch64-linux-android --target-dir target
+          )
+          python scripts/bundle.py android
+          so=$(find dist-android -name libtinyasr.so)
+          "$bin/llvm-readelf" -h "$so" | grep AArch64
+          "$bin/llvm-nm" -D "$so" > symbols.txt
+          grep ' T tinyasr_file_next$' symbols.txt
+          grep ' T tinyasr_load_file$' symbols.txt
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: SubASR-Termux-arm64-id-ms
+          path: dist-android/
