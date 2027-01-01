@@ -6,15 +6,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 from . import engine, runtime, __version__
-from .export.ass import write_ass
-from .export.json_io import write_json
-from .export.lrc import write_lrc
-from .export.metadata import ReleaseMetadata
-from .export.srt import write_srt
-from .export.vtt import write_vtt
-from .segment import build_cues
-
-WRITERS = dict(srt=write_srt, vtt=write_vtt, ass=write_ass, lrc=write_lrc, json=write_json)
+from .output import WRITERS, export
+from .segment import build_cues, transcript
 
 
 def parse_formats(value):
@@ -22,12 +15,13 @@ def parse_formats(value):
     if formats == ["all"]:
         return list(WRITERS)
     if any(f not in WRITERS for f in formats):
-        raise argparse.ArgumentTypeError("Format: srt,vtt,ass,lrc,json atau all")
+        raise argparse.ArgumentTypeError("Format: srt,vtt,ass,lrc,json,txt atau all")
     return formats
 
 
 def doctor(lang):
     lib = engine.check(lang)
+    engine.detect(lib, bytes(64000), 1, lang)
     list(engine.decode(lib, runtime.model(lang), runtime.VAD, lang, 1, 1, io.BytesIO(bytes(64000))))
     print(f"OK | TinyASR v10 | {lang} | {runtime.model(lang)} | {runtime.ffmpeg()}")
 
@@ -52,13 +46,19 @@ def transcribe(args):
     for source, folder, paths in jobs:
         print(f"[{args.lang}] {source.name}", flush=True)
         folder.mkdir(parents=True, exist_ok=True)
-        cues = build_cues(engine.recognize(source, args.lang, args.threads, args.beam))
+        lang = args.lang
+        if lang == "auto":
+            lang, probability = engine.identify(source, args.threads, args.candidates)
+            print(f"TinyLID: {lang} ({probability:.1%})")
+        opt = engine.Options(para=not args.no_para, title=args.title, caption=args.caption,
+                             description=args.description)
+        words = list(engine.recognize(source, lang, args.threads, args.beam, opt))
+        cues = build_cues(words)
         if not cues:
             raise ValueError(f"Tidak ada ucapan terdeteksi di {source.name}")
-        metadata = ReleaseMetadata(language=args.lang, karaoke=False)
         with TemporaryDirectory(dir=folder) as tmp:
             for fmt, path in paths.items():
-                WRITERS[fmt](cues, Path(tmp) / path.name, metadata=metadata)
+                export(fmt, Path(tmp) / path.name, cues, lang, transcript(words))
             for path in paths.values():
                 if not args.force and path.exists():
                     raise ValueError(f"{path} sudah ada")
@@ -67,8 +67,10 @@ def transcribe(args):
 
 
 def menu():
-    print("SubASR", __version__, "| 1. Transkripsi   2. Pasang model   3. Cek runtime")
+    print("SubASR", __version__, "| 1. Transkripsi   2. Pasang model   3. Cek runtime   4. Web GUI + mikrofon")
     choice = input("Pilih [1] > ").strip() or "1"
+    if choice == "4":
+        return ["gui"]
     lang = input("Bahasa [id] > ").strip() or "id"
     if choice in ("2", "3"):
         return ["setup" if choice == "2" else "doctor", lang]
@@ -88,9 +90,20 @@ def main(argv=None):
     check.add_argument("lang", nargs="?", default="id", choices=sorted(runtime.LANGS))
     cmds.add_parser("languages")
     cmds.add_parser("tui")
+    gui = cmds.add_parser("gui", help="Web Studio dan mikrofon lokal")
+    gui.add_argument("--port", type=int, default=8765)
+    gui.add_argument("--no-browser", action="store_true")
+    detect = cmds.add_parser("detect", help="Identifikasi bahasa dengan TinyLID")
+    detect.add_argument("source", type=Path)
+    detect.add_argument("--candidates", default="")
     run = cmds.add_parser("transcribe", aliases=["run"])
     run.add_argument("inputs", nargs="+")
-    run.add_argument("-l", "--lang", default="id", choices=sorted(runtime.LANGS))
+    run.add_argument("-l", "--lang", default="id", choices=["auto", *sorted(runtime.LANGS)])
+    run.add_argument("--no-para", action="store_true")
+    run.add_argument("--title", default="")
+    run.add_argument("--description", default="")
+    run.add_argument("--caption", default="")
+    run.add_argument("--candidates", default="", help="Contoh: id,en,ja")
     run.add_argument("-o", "--output", type=Path)
     run.add_argument("-f", "--formats", type=parse_formats, default="srt")
     run.add_argument("--threads", type=int, choices=range(1, 17), default=2)
@@ -99,6 +112,13 @@ def main(argv=None):
     args = parser.parse_args(argv or ["tui"])
     if args.command == "tui":
         return main(menu())
+    if args.command == "gui":
+        from .studio import serve
+        return serve(args.port, not args.no_browser)
+    if args.command == "detect":
+        lang, probability = engine.identify(args.source, candidates=args.candidates)
+        print(f"{lang} {probability:.1%}")
+        return
     if args.command == "languages":
         print(" ".join(sorted(runtime.LANGS)))
     elif args.command == "setup":

@@ -14,6 +14,8 @@ HOME = ROOT / "_runtime" / REV[:12]
 SOURCE = HOME / "tinyasr"
 LIB = HOME / ("tinyasr.dll" if os.name == "nt" else "libtinyasr.so")
 VAD = HOME / "silero_vad.onnx"
+LID = HOME / "tinylid.bin"
+PAR = HOME / "tinypar.tpar"
 PACKS = """id-ms en-ru-uk en-es-it-pt fr-de ja zh ko ar vi th-lo hi-mr-ur
 am be bg-sr-hr-bs-sl-mk bn el en-fa en-km gu-bn-pa-si-or-as he hu-fi-et
 ka-hy kk-ky ku lt-lv mn my nl-sv-no-da-is-af pl-cs-sk ro-sq ta-te-kn-ml
@@ -22,6 +24,14 @@ LANGS = {}
 for pack in PACKS:
     for lang in pack.split("-"):
         LANGS.setdefault(lang, pack)
+
+
+LANGS.pop("ku")
+LANGS.update({"ku-Sorani": "ku", "ku-Kurmanji": "ku", "uz-Latn": "uz", "uz-Cyrl": "uz"})
+
+
+def installed():
+    return sorted(code for code in LANGS if model(code).is_file())
 
 
 def model(lang):
@@ -93,7 +103,7 @@ def unpack(target):
 
 def setup(languages, rebuild=False):
     ffmpeg()
-    targets = list(dict.fromkeys([VAD, *map(model, languages)]))
+    targets = list(dict.fromkeys([VAD, LID, PAR, *map(model, languages)]))
     if rebuild or not LIB.exists() or any(not p.exists() for p in targets):
         fetch_source()
     if rebuild or not LIB.exists():

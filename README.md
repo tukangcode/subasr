@@ -3,11 +3,47 @@
 Subtitle offline untuk Windows, Linux, dan Android Termux ARM64. Fork ringan dari
 [Subgen 0.5.5](https://github.com/tukangcode/subgen/tree/115f72c917e3fd87c49bb8f11ce14c4043873be3)
 dengan [TinyASR](https://github.com/dkaraush/tinyasr) di CPU. Bahasa default Indonesia.
-Pilih satu bahasa untuk setiap proses. File media tetap di perangkat.
+Bahasa dapat dipilih manual atau dideteksi
+sekali per file atau sesi. Audio tetap di perangkat.
 
-**Versi 0.1.0 eksperimental** · CLI dan menu terminal · SRT, WebVTT, ASS, LRC, JSON
-dengan waktu per kata. Fokus pada ucapan. Belum ada editor GUI, terjemahan,
-pemisahan vokal atau worker GPU Subgen.
+**v0.2.0 eksperimental** · Web Studio, CLI dan menu terminal · SRT, WebVTT, ASS,
+LRC, JSON dengan waktu per kata dan TXT berparagraf. Fokus pada ucapan.
+Belum ada terjemahan, pemisahan vokal, identifikasi pembicara atau worker GPU.
+
+## Web Studio
+
+Setelah setup atau setelah mengekstrak paket dari [Actions](https://github.com/tukangcode/subasr/actions/workflows/check.yml?query=branch%3Av0.2),
+jalankan `python -m subasr gui` atau klik `launch_gui.bat` di Windows.
+Di Termux, jalankan `python -m subasr gui --no-browser`, lalu buka
+[127.0.0.1:8765](http://127.0.0.1:8765/) di Chrome pada HP yang sama.
+Gunakan `--port 8766` bila port terpakai. Tutup server dengan Ctrl+C.
+
+1. Pilih **File media** atau **Mikrofon**. Mode file memakai FFmpeg dan
+   salinan sementara di perangkat (maksimal 8 GiB). Untuk file besar, gunakan
+   CLI agar tidak memerlukan ruang untuk salinan. Pemutar hanya dapat meninjau
+   codec yang didukung browser.
+2. Pilih bahasa atau **Otomatis**. TinyLID mencari di antara bahasa yang
+   terpasang. Paket bawaan hanya Indonesia dan Melayu. Pasang paket tambahan
+   via **Kelola model** sebelum memproses bahasa lain. Untuk rekaman campuran,
+   pecah per bahasa. Skor adalah peluang relatif terhadap kandidat.
+3. Aktifkan TinyPar untuk batas paragraf dan baris pada teks panjang. Isi
+   judul, deskripsi atau istilah khusus untuk memberi konteks pada pengenalan.
+4. Untuk siaran langsung, tekan **Mulai merekam** dan izinkan akses mikrofon.
+   Biarkan tab aktif. Studio menggunakan AudioWorklet mono 16 kHz di browser,
+   mengirim potongan 200 ms ke server lokal. TinyLID perlu beberapa detik
+   ucapan. Teks ungu masih bisa berubah. Silero VAD menyaring jeda untuk
+   deteksi bahasa, TinyASR mendeteksi akhir giliran dan memproses ulang
+   ujaran dengan konteks penuh. Tekan **Hentikan & proses** untuk finalisasi.
+   Suara mikrofon tidak disimpan sebagai file. Mode hemat CPU tersedia di sini.
+5. Di **Subtitle**, klik nomor untuk memutar media dari waktu tersebut.
+   Sunting waktu mulai, akhir (detik) dan teks. **Transkrip** menampilkan
+   teks lengkap. Pilih format dan **Unduh** sebelum menutup halaman.
+   Mengedit baris menghapus waktu per kata di baris itu dan membuat TXT
+   mengikuti susunan baris hasil edit. Studio tidak menyimpan riwayat.
+
+Server hanya mendengarkan di loopback. Satu pekerjaan aktif pada satu waktu.
+Hanya instalasi model yang membutuhkan internet. Jika memperbarui dari v0.1,
+jalankan ulang `python -m subasr setup id` untuk mengambil TinyLID dan TinyPar.
 
 ## Mulai cepat
 
@@ -47,7 +83,7 @@ Tools dengan **Desktop development with C++** serta Windows SDK. Buka ulang
 PowerShell setelah instalasi.
 
 ```powershell
-git clone https://github.com/tukangcode/subasr.git
+git clone -b v0.2 https://github.com/tukangcode/subasr.git
 cd subasr
 .\setup_windows.bat id
 .\subasr.bat
@@ -62,7 +98,7 @@ Contoh Ubuntu/Debian dengan Rust stable dari [rustup.rs](https://rustup.rs/).
 
 ```bash
 sudo apt install python3 git ffmpeg build-essential
-git clone https://github.com/tukangcode/subasr.git
+git clone -b v0.2 https://github.com/tukangcode/subasr.git
 cd subasr
 bash setup_linux.sh id
 python3 -m subasr tui
@@ -78,7 +114,7 @@ termux-setup-storage
 pkg update
 pkg install git
 cd ~
-git clone https://github.com/tukangcode/subasr.git
+git clone -b v0.2 https://github.com/tukangcode/subasr.git
 cd subasr
 bash termux/setup.sh id
 python -m subasr run ~/storage/downloads/video.mp4 -l id -f srt,vtt -o ~/storage/downloads
@@ -92,6 +128,10 @@ Library Linux desktop tidak kompatibel dengan Android.
 
 ```sh
 python -m subasr languages
+python -m subasr gui
+python -m subasr detect rapat.wav
+python -m subasr run rapat.wav -l auto --candidates id,ms --title "Kiwix" -f srt,txt,json
+python -m subasr run konser.mp4 --no-para --caption "Judul konser"
 python -m subasr setup id ms en ja
 python -m subasr doctor id
 python -m subasr run "film pendek.mp4" -f all
@@ -116,5 +156,5 @@ python -m subasr run rekaman.m4a --threads 1 --beam 1
 `python -m unittest discover -s tests -v` menguji segmentasi, ekspor,
 konversi FFmpeg dan aliran data dengan pengganti model. Workflow Actions
 membangun library asli di Windows dan Linux, menguji pemuatan model, serta
-menjalankan sampel suara sintetis Indonesia di Linux. Termux perlu diuji
+menjalankan sampel suara sintetis Indonesia di Linux melalui CLI dan mikrofon virtual Chrome. Termux perlu diuji
 terpisah pada perangkat Android. Lihat [asal kode dan model](THIRD_PARTY.md).

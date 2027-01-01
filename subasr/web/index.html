@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="studio" content="__TOKEN__">
+<title>SubASR Studio</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#613bd4"/><path d="M9 18v5m5-11v16m6-20v24m6-18v12m5-9v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>SubASR <span>Studio</span></div>
+<div class="right"><small id="local">Mesin lokal</small><button id="models">Kelola model</button></div></header>
+<main>
+<div class="heading"><h1>Ruang transkripsi</h1><span id="status" role="status">Menyiapkan Studio…</span></div>
+<div class="workspace">
+<section class="source">
+<div class="tabs"><button id="fileTab" aria-pressed="true">File media</button><button id="micTab" aria-pressed="false">Mikrofon</button></div>
+<div id="filePane">
+<label id="drop" for="file"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 21V4m-7 7 7-7 7 7M5 18v7q0 3 3 3h16q3 0 3-3v-7"/></svg><strong>Pilih atau tarik file</strong><small>Video dan audio · hingga 8 GB</small></label>
+<input type="file" id="file" accept="audio/*,video/*,.mkv,.opus,.m4a,.flac" hidden>
+<div id="preview" hidden><video id="player" controls playsinline></video><div class="row"><span id="name"></span><button id="change">Ganti</button></div></div>
+</div>
+<div id="micPane" hidden><div id="meter"></div><b id="clock">00:00</b><small id="micNote">Mikrofon belum aktif</small></div>
+<label>Bahasa ucapan<select id="lang"><option value="auto">Otomatis · TinyLID</option></select></label>
+<div class="row"><label>Thread CPU<select id="threads"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+<label>Beam<select id="beam"><option value="1">1 · Cepat</option><option>2</option><option>3</option><option value="4" selected>4 · Detail</option></select></label></div>
+<label class="check"><input type="checkbox" id="para" checked> Paragraf otomatis <small>TinyPar</small></label>
+<label class="check" id="eco" hidden><input type="checkbox" id="low"> Mode hemat CPU</label>
+<details><summary>Konteks & bahasa kandidat</summary>
+<label>Judul / nama<input id="title" maxlength="512" placeholder="Mis. Pertemuan Kiwix"></label>
+<label>Deskripsi<input id="description" placeholder="Nama pembicara atau topik"></label>
+<label>Istilah khusus<input id="caption" placeholder="SubASR, ZIMS"></label>
+<label>Kandidat TinyLID<input id="candidates" placeholder="Semua yang terpasang, mis. id,ms"></label></details>
+<button class="primary" id="run">Mulai transkripsi</button>
+</section>
+<section class="editor">
+<div class="row"><div class="tabs plain"><button id="cueTab" aria-pressed="true">Subtitle</button><button id="textTab" aria-pressed="false">Transkrip</button></div><small id="count">0 baris</small></div>
+<div id="timeline"><div id="ruler"></div><div id="track"></div><div id="playhead"></div></div>
+<div id="empty">
+<div class="wave" aria-hidden="true"></div>
+<h2>Belum ada transkrip</h2>
+<p>Pilih file atau gunakan mikrofon untuk mulai.<br>Hasilnya bisa kamu sunting di sini.</p></div>
+<div id="live" hidden><span id="confirmed"></span><span id="partial"></span></div>
+<div id="cues" hidden></div><div id="text" hidden></div>
+<footer><span id="info">Pemrosesan lokal</span>
+<select id="format" aria-label="Format ekspor"><option>SRT</option><option>VTT</option><option>ASS</option><option>LRC</option><option>JSON</option><option>TXT</option></select>
+<button id="save" disabled>Unduh</button></footer>
+</section>
+</div>
+</main>
+<dialog id="dialog"><div class="row"><h2>Model bahasa</h2><button id="close">Tutup</button></div><p id="packs"></p><label>Tambahkan bahasa<select id="pack"></select></label>
+<p>Instalasi menggunakan internet dan Git. Model tersimpan di folder _runtime. Build awal dari source memerlukan Rust.</p>
+<button class="primary" id="install">Pasang model</button><p id="message" role="status"></p></dialog>
+</body></html>

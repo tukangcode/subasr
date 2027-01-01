@@ -29,6 +29,9 @@ jobs:
           bash -n termux/setup.sh
           espeak-ng -v id -s 135 -w demo.wav "Selamat pagi teman teman. Hari ini kita mencoba membuat teks bahasa Indonesia."
           python -m subasr run demo.wav -l id -f all
+          python -m subasr detect demo.wav
+          python -m subasr run demo.wav -l auto --candidates id,ms --title Kiwix -o auto -f all
+          test -s auto/demo.txt
           test -s demo.srt
           cat demo.srt
       - name: Prepare portable directory
@@ -62,3 +65,8 @@ jobs:
         with:
           name: SubASR-Termux-arm64-id-ms
           path: dist-android/
+      - name: Test Studio file, editor and live microphone using synthetic speech
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright
+          python tests/browser_smoke.py

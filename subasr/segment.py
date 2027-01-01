@@ -87,6 +87,11 @@ def build_cues(words):
             cues.append(Cue(len(cues) + 1, start, end, _wrap_lines(text, 42, 2), group.copy()))
 
     for item in words:
+        if "\n" in item["text"]:
+            flush()
+            group.clear()
+            text = ""
+            continue
         word = item["text"].strip()
         if not word:
             continue
@@ -107,3 +112,16 @@ def build_cues(words):
         group.append({"word": token, "start": start, "end": max(start, end)})
     flush()
     return cues
+
+
+def transcript(words):
+    parts = []
+    for word in words:
+        token = word["text"]
+        if not token:
+            continue
+        if (parts and not word.get("join") and not parts[-1].endswith("\n")
+                and token[0] not in "\n,.!?:;，。！？、"):
+            parts.append(" ")
+        parts.append(token)
+    return "".join(parts).strip()
