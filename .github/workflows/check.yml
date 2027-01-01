@@ -1,0 +1,45 @@
+name: SubASR checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - run: rustup default stable
+      - run: python -m unittest discover -s tests -v
+      - run: python -m subasr setup id ms
+      - if: runner.os == 'Linux'
+        run: |
+          bash -n termux/setup.sh
+          espeak-ng -v id -s 135 -w demo.wav "Selamat pagi teman teman. Hari ini kita mencoba membuat teks bahasa Indonesia."
+          python -m subasr run demo.wav -l id -f all
+          test -s demo.srt
+          cat demo.srt
+      - name: Prepare portable directory
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -r subasr README.md *.bat setup_linux.sh dist/
+          rm -rf dist/subasr/__pycache__ dist/subasr/export/__pycache__
+          python -c "from subasr.runtime import HOME,LIB,VAD,model,SOURCE; import shutil; d='dist/_runtime/'+HOME.name; import os; os.makedirs(d); [shutil.copy(p,d) for p in (LIB,VAD,model('id'),SOURCE/'LICENSE')]"
+          cp THIRD_PARTY.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SubASR-${{ runner.os }}-id-ms
+          path: dist/
