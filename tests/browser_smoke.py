@@ -32,7 +32,7 @@ with Studio(0) as server, sync_playwright() as pw:
         page.set_viewport_size({"width": 360, "height": 760})
         page.click("#micTab")
         page.click("#run")
-        page.wait_for_function("document.getElementById('confirmed').textContent.length > 0 || document.getElementById('partial').textContent.length > 0")
+        page.wait_for_selector("#confirmed:not(:empty), #partial:not(:empty)", state="visible")
         print("Live:", page.inner_text("#live"))
         page.click("#run")
         page.wait_for_selector(".cue textarea")

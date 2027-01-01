@@ -185,7 +185,9 @@ function show(result) {
   }))
   draw()
   tab(textual)
-  statusMsg('Selesai · waktu dalam detik')
+  if (result.probability != null && result.probability < 0.5) {
+    statusMsg('Bahasa kurang pasti. Periksa hasil atau pilih bahasa manual.', true)
+  } else statusMsg('Selesai · waktu dalam detik')
 }
 $('save').onclick = async () => {
   const format = $('format').value.toLowerCase()
@@ -246,6 +248,7 @@ async function record() {
   $('run').disabled=true
   try {
     if(!navigator.mediaDevices?.getUserMedia) throw Error('Buka Studio di 127.0.0.1 dengan browser yang mendukung mikrofon.')
+    $('clock').textContent='00:00'
     s.ctx=new AudioContext({sampleRate:16000})
     await s.ctx.resume()
     s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true}})

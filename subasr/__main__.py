@@ -50,6 +50,8 @@ def transcribe(args):
         if lang == "auto":
             lang, probability = engine.identify(source, args.threads, args.candidates)
             print(f"TinyLID: {lang} ({probability:.1%})")
+            if probability < .5:
+                print("Bahasa kurang pasti. Periksa hasil atau pilih bahasa manual.", file=sys.stderr)
         opt = engine.Options(para=not args.no_para, title=args.title, caption=args.caption,
                              description=args.description)
         words = list(engine.recognize(source, lang, args.threads, args.beam, opt))

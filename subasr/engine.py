@@ -219,7 +219,7 @@ class Live:
             if not final and len(self.buffer) < self.next_probe:
                 return []
             found = detect(self.lib, self.buffer, self.threads, self.opt.candidates,
-                           0 if final else 1.8)
+                           0 if final or len(self.buffer) >= 15 * 64000 else 1.8)
             if not found:
                 if final:
                     raise ValueError("Belum ada ucapan. Coba lagi atau pilih bahasa.")

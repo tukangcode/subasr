@@ -15,7 +15,7 @@ from .output import export, WRITERS
 from .segment import build_cues, transcript, Cue
 
 WEB = Path(__file__).with_name("web")
-STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+STATIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/mic.js": ("mic.js", "text/javascript"), "/app.css": ("app.css", "text/css")}
 
 
